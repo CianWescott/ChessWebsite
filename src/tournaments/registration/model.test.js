@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
+import { buildTournamentRegistration } from "./buildRegistration.js"
 import {
   createPurchaseForm,
   createPurchaseState,
@@ -160,6 +161,42 @@ test("form reducer actions clear stale submission feedback", () => {
   assert.equal(submittedState.purchaseStep, "thanks")
   assert.equal(submittedState.purchaseStatus, "success")
   assert.deepEqual(submittedState.purchaseResult, { registrationId: "registration-1" })
+})
+
+test("alternate membership contact formats pass both the info step and final registration", () => {
+  const initialState = {
+    ...createPurchaseState(tournament, {}),
+    purchaseStep: "info",
+    purchaseForm: { ...createPurchaseForm(tournament), activeMembershipStatus: "no" },
+  }
+  assert.notEqual(derivePurchase(tournament, initialState.purchaseForm).infoStepError, "")
+
+  for (const phone of ["+1 (570) 555-0123 ext. 4", "+44 20 7946 0123"]) {
+    const form = {
+      ...initialState.purchaseForm,
+      name: "Example Player",
+      email: "player@example.com",
+      street: "1 Main Street",
+      city: "Scranton",
+      state: "P.A.",
+      zip: "18509 1234",
+      birthDate: "1980-02-20",
+      phone,
+    }
+    const nextState = purchaseReducer(initialState, { type: "update-form", form })
+    const details = derivePurchase(tournament, nextState.purchaseForm)
+    const registration = buildTournamentRegistration(
+      { tournamentId: tournament.id, form: nextState.purchaseForm },
+      Date.now(),
+      tournament,
+    )
+
+    assert.equal(details.infoStepError, "")
+    assert.equal(registration.player.state, "PA")
+    assert.equal(registration.player.zip, "18509-1234")
+    assert.equal(registration.player.phone, phone)
+    assert.equal(registration.order.totalAmountCents, details.purchaseTotal * 100)
+  }
 })
 
 test("the student box takes the tournament's discount off the entry fee", () => {

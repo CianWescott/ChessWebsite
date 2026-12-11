@@ -6,35 +6,29 @@ export const formatUscfId = (value) => String(value ?? "").replace(/\D/g, "").sl
 
 export const isValidUscfId = (value) => /^\d{8}$/.test(String(value ?? "").trim())
 
-const getPhoneDigits = (value) => {
-  const digits = String(value ?? "").replace(/\D/g, "")
+export const isValidPhoneNumber = (value) => {
+  const number = String(value ?? "").trim().replace(/\s*(?:ext\.?|x|#)\s*\d+$/i, "").trim()
 
-  return digits.length === 11 && digits.startsWith("1") ? digits.slice(1) : digits
-}
-
-export const formatPhoneNumber = (value) => {
-  const digits = getPhoneDigits(value).slice(0, 10)
-
-  if (digits.length <= 3) {
-    return digits
+  if (!/^\+?[\d\s().-]+$/.test(number)) {
+    return false
   }
 
-  if (digits.length <= 6) {
-    return `(${digits.slice(0, 3)}) ${digits.slice(3)}`
+  const digits = number.replace(/\D/g, "")
+
+  if (number.startsWith("+")) {
+    return /^1\d{10}$/.test(digits) || /^[2-9]\d{6,14}$/.test(digits)
   }
 
-  return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`
+  return /^(?:1)?\d{10}$/.test(digits)
 }
-
-export const isValidPhoneNumber = (value) => getPhoneDigits(value).length === 10
 
 export const formatZipCode = (value) => {
-  const digits = String(value ?? "").replace(/\D/g, "").slice(0, 9)
+  const digits = String(value ?? "").trim().replace(/[\s-]/g, "")
 
-  return digits.length > 5 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits
+  return /^\d{9}$/.test(digits) ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits
 }
 
-export const isValidZipCode = (value) => /^\d{5}(-\d{4})?$/.test(String(value ?? "").trim())
+export const isValidZipCode = (value) => /^\d{5}(-\d{4})?$/.test(formatZipCode(value))
 
 // The field accepts either the code or the full name while typing, so it holds
 // whatever was typed until a match resolves it back to the two-letter code.
@@ -43,7 +37,7 @@ export const formatStateInput = (value) => String(value ?? "")
   .slice(0, 24)
 
 export const resolveStateCode = (value) => {
-  const typed = String(value ?? "").trim().toLowerCase()
+  const typed = String(value ?? "").trim().toLowerCase().replace(/\./g, "").replace(/\s+/g, " ")
   const match = usStates.find((state) => (
     state.code.toLowerCase() === typed || state.name.toLowerCase() === typed
   ))
@@ -82,7 +76,7 @@ export const registrationMessages = {
   membershipContact: "Enter the mailing address, phone, and birth date for the membership.",
   invalidZip: "Enter a valid ZIP code, like 18509 or 18509-1234.",
   invalidState: "Choose a state for the mailing address.",
-  invalidPhone: "Enter a valid 10-digit US phone number.",
+  invalidPhone: "Enter a valid phone number with a US area code or an international +country code.",
   invalidBirthDate: "Enter a valid birth date.",
   teamSchool: "Enter the school for the team entry.",
   duplicateByes: "Choose each bye round only once.",

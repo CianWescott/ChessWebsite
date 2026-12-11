@@ -18,7 +18,6 @@ export default function PurchaseEntryStep({ purchase }) {
     addBye,
     byeTotal,
     entryPrice,
-    entryStepCanContinue,
     handleEntryContinue,
     hasActiveMembership,
     maxByeCount,
@@ -195,20 +194,18 @@ export default function PurchaseEntryStep({ purchase }) {
 
       <PurchaseMessage message={purchaseMessage} status={purchaseStatus} />
 
-      {entryStepCanContinue && (
-        <PurchaseStepFooter
-          label="Current total"
-          value={
-            hasActiveMembership || membershipTier
-              ? formatPrice(purchaseTotal)
-              : `${formatPrice(entryPrice + byeTotal)} + membership`
-          }
-        >
-          <button className="button button-large purchase-submit" type="button" onClick={handleEntryContinue}>
-            Continue
-          </button>
-        </PurchaseStepFooter>
-      )}
+      <PurchaseStepFooter
+        label="Current total"
+        value={
+          hasActiveMembership || membershipTier
+            ? formatPrice(purchaseTotal)
+            : `${formatPrice(entryPrice + byeTotal)} + membership`
+        }
+      >
+        <button className="button button-large purchase-submit" type="button" onClick={handleEntryContinue}>
+          Continue
+        </button>
+      </PurchaseStepFooter>
     </div>
   )
 }

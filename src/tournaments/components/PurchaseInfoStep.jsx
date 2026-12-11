@@ -1,7 +1,6 @@
 import { expiredMembershipDiscount, usStates } from "../registration/constants"
 import { formatPrice } from "../registration/pricing"
 import {
-  formatPhoneNumber,
   formatStateInput,
   formatUscfId,
   formatZipCode,
@@ -26,7 +25,6 @@ export default function PurchaseInfoStep({ purchase }) {
   const {
     handleInfoContinue,
     hasActiveMembership,
-    infoStepCanContinue,
     membershipPrice,
     membershipTier,
     playerSearchUrl,
@@ -48,7 +46,7 @@ export default function PurchaseInfoStep({ purchase }) {
   )
 
   return (
-    <div className="purchase-panel">
+    <form className="purchase-panel" onSubmit={handleInfoContinue} noValidate>
       <PurchaseField
         field="name"
         id="purchase-name"
@@ -121,6 +119,7 @@ export default function PurchaseInfoStep({ purchase }) {
             id="purchase-birth-date"
             label="Birth date"
             type="date"
+            autoComplete="bday"
             purchase={purchase}
             invalid={purchaseStatus === "error" && !purchaseForm.birthDate}
           />
@@ -192,8 +191,7 @@ export default function PurchaseInfoStep({ purchase }) {
             autoComplete="tel"
             inputMode="tel"
             placeholder="(570) 555-0123"
-            formatValue={formatPhoneNumber}
-            hint="Enter a 10-digit US phone number."
+            hint="Include a US area code or an international +country code. Extensions are accepted."
             purchase={purchase}
             invalid={purchaseStatus === "error" && !isValidPhoneNumber(purchaseForm.phone)}
           />
@@ -233,13 +231,11 @@ export default function PurchaseInfoStep({ purchase }) {
 
       <PurchaseMessage message={purchaseMessage} status={purchaseStatus} />
 
-      {infoStepCanContinue && (
-        <PurchaseStepFooter label="Order total" value={formatPrice(purchaseTotal)}>
-          <button className="button button-large purchase-submit" type="button" onClick={handleInfoContinue}>
-            Continue to Payment
-          </button>
-        </PurchaseStepFooter>
-      )}
-    </div>
+      <PurchaseStepFooter label="Order total" value={formatPrice(purchaseTotal)}>
+        <button className="button button-large purchase-submit" type="submit">
+          Continue to Payment
+        </button>
+      </PurchaseStepFooter>
+    </form>
   )
 }

@@ -162,9 +162,24 @@ export default function useTournamentPurchase(tournaments, currentTime) {
     dispatch({ type: "continue", step: "info" })
   }
 
-  const handleInfoContinue = () => {
-    if (infoStepError) {
-      showPurchaseError(infoStepError)
+  const handleInfoContinue = (event) => {
+    event.preventDefault()
+    // Autofill can change visible inputs without notifying React. Read the
+    // native form before validation so those values also reach checkout.
+    const formData = new FormData(event.currentTarget)
+    const form = {
+      ...purchaseForm,
+      ...Object.fromEntries(formData),
+      isExpiredMember: formData.has("isExpiredMember"),
+      enteredWithTeam: formData.has("enteredWithTeam"),
+    }
+    const { infoStepError: submittedError } = derivePurchase(selectedTournament, form, currentTime)
+
+    invalidatePurchaseAttempt()
+    dispatch({ type: "update-form", form })
+
+    if (submittedError) {
+      showPurchaseError(submittedError)
       return
     }
 

@@ -75,7 +75,7 @@ test("rejects malformed membership phone numbers", () => {
       street: "1 Main Street",
       zip: "18509",
     },
-  }, Date.now(), tournament), /valid 10-digit US phone number/)
+  }, Date.now(), tournament), /valid phone number/)
 })
 
 test("membership address fields are joined into one mailing line", () => {

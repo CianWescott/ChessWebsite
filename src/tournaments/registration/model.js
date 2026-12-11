@@ -281,6 +281,8 @@ export const purchaseReducer = (state, action) => {
           ...(action.field === "section" ? { ratingPriceUnder: "" } : {}),
         },
       })
+    case "update-form":
+      return clearMessage({ ...state, purchaseForm: action.form })
     case "add-bye":
       if (state.purchaseForm.byes.length >= action.maxByeCount) {
         return clearMessage(state)

@@ -10,6 +10,7 @@ export function PurchaseCheckboxCard({
   return (
     <label className={`purchase-check-card purchase-check-card-compact${className ? ` ${className}` : ""}`}>
       <input
+        name={checkedField}
         type="checkbox"
         checked={purchase.purchaseForm[checkedField]}
         onChange={(event) => purchase.updatePurchaseField(checkedField, event.target.checked)}
@@ -22,6 +23,8 @@ export function PurchaseCheckboxCard({
   )
 }
 
+// Let the browser retain autofilled values across unrelated renders. The info
+// step reads the actual inputs with FormData before validating or continuing.
 export function PurchaseField({
   autoComplete,
   describedBy,
@@ -54,19 +57,21 @@ export function PurchaseField({
       )}
       <input
         id={id}
+        name={field}
         type={type}
         autoComplete={autoComplete}
         inputMode={inputMode}
         list={list}
         pattern={pattern}
         placeholder={placeholder}
-        value={purchase.purchaseForm[field]}
+        defaultValue={purchase.purchaseForm[field]}
         aria-describedby={descriptionIds}
         aria-invalid={invalid}
-        onChange={(event) => purchase.updatePurchaseField(
-          field,
-          formatValue ? formatValue(event.target.value) : event.target.value,
-        )}
+        onChange={(event) => {
+          const value = formatValue ? formatValue(event.target.value) : event.target.value
+          event.target.value = value
+          purchase.updatePurchaseField(field, value)
+        }}
       />
       {hint && <small className="purchase-field-hint" id={hintId}>{hint}</small>}
     </div>
@@ -93,8 +98,9 @@ export function PurchaseComboField({
   const [isOpen, setIsOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(0)
   const listRef = useRef(null)
+  const inputRef = useRef(null)
   const value = purchase.purchaseForm[field]
-  const typed = value.trim().toLowerCase()
+  const typed = ((resolveValue ? resolveValue(value) : "") || value).trim().toLowerCase()
   const typedMatches = options.filter((option) => (
     option.value.toLowerCase().startsWith(typed) || option.label.toLowerCase().startsWith(typed)
   ))
@@ -110,6 +116,7 @@ export function PurchaseComboField({
   }, [activeIndex, isOpen])
 
   const commit = (option) => {
+    inputRef.current.value = option.value
     purchase.updatePurchaseField(field, option.value)
     setIsOpen(false)
   }
@@ -149,6 +156,8 @@ export function PurchaseComboField({
       <label htmlFor={id}>{label}</label>
       <input
         id={id}
+        name={field}
+        ref={inputRef}
         type="text"
         role="combobox"
         autoComplete={autoComplete}
@@ -158,24 +167,25 @@ export function PurchaseComboField({
         aria-describedby={hintId}
         aria-invalid={invalid}
         placeholder={placeholder}
-        value={value}
-        onBlur={() => {
+        defaultValue={value}
+        onBlur={(event) => {
           setIsOpen(false)
 
           // "Pennsylvania" and "pa" both settle into the stored "PA".
-          const resolved = resolveValue ? resolveValue(value) : ""
+          const typedValue = event.currentTarget.value
+          const resolved = (resolveValue ? resolveValue(typedValue) : "") || typedValue
+          event.currentTarget.value = resolved
 
-          if (resolved && resolved !== value) {
+          if (resolved !== value) {
             purchase.updatePurchaseField(field, resolved)
           }
         }}
         onFocus={() => setIsOpen(true)}
         onKeyDown={handleKeyDown}
         onChange={(event) => {
-          purchase.updatePurchaseField(
-            field,
-            formatValue ? formatValue(event.target.value) : event.target.value,
-          )
+          const typedValue = formatValue ? formatValue(event.target.value) : event.target.value
+          event.target.value = typedValue
+          purchase.updatePurchaseField(field, typedValue)
           setActiveIndex(0)
           setIsOpen(true)
         }}

@@ -12,6 +12,7 @@ import {
 } from "./pricing.js"
 import {
   formatMailingAddress,
+  formatZipCode,
   hasCompleteAddress,
   isValidEmail,
   isValidPhoneNumber,
@@ -208,7 +209,7 @@ export const buildTournamentRegistration = (payload, now = Date.now(), tournamen
   const city = trimString(form.city)
   const typedState = trimString(form.state)
   const state = resolveStateCode(typedState)
-  const zip = trimString(form.zip)
+  const zip = formatZipCode(form.zip)
   const address = formatMailingAddress({ street, unit, city, state, zip })
   const phone = trimString(form.phone)
   const school = trimString(form.school)
