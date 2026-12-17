@@ -1,176 +1,130 @@
-# Chess Website
+# Scranton Chess Club
 
-Next.js App Router site for the Scranton Chess Club.
+[Scranton Chess Club](https://scrantonchess.org) helps local players find a Tuesday game at Marywood University, join the mailing list, and register for over-the-board tournaments. Organizers use the same site to publish events, manage rosters, and track entry fees.
 
-## Local Development
+[Run locally](#run-locally) · [Try a registration](#try-a-registration) · [Development commands](#development-commands) · [Deploy to Cloudflare](#deploy-to-cloudflare)
 
-```bash
-npm install
+![Club homepage with the next meeting, location, calendar download, and Join the Club button](docs/screenshots/home.png)
+
+## From tournament listing to paid entry
+
+Players can expand an event to see round times, time controls, prizes, and directions. **Purchase Entry** opens a three-step form for section choice, player information, and payment. Players can request byes, add a US Chess membership, and pay online through Stripe or reserve a spot and pay cash at the event.
+
+The screenshots use sample dates and fictional registrations. Here, the $5 student discount brings the early Championship fee from $17 to $12. If a player also qualifies for a rating-based price, the site uses the lower price.
+
+<p align="center">
+  <img src="docs/screenshots/tournament.png" width="71%" alt="Tournament listing with Championship and Scholastic fees, early entry deadline, and venue">
+  <img src="docs/screenshots/entry-mobile.png" width="26%" alt="Mobile entry form showing the selected student discount and a $12 total">
+</p>
+
+Organizers can filter the roster by tournament, section, payment status, or team entry. **Export CSV** uses the current filters. The collected and outstanding amounts cover the visible page. In this example, three players have paid and two still owe $14 in total.
+
+![Registration dashboard with five sample players, payment statuses, filters, and revenue totals](docs/screenshots/registrations.png)
+
+## Run locally
+
+Use **Node.js 24 or newer** and npm. Run the commands from the repository root in a POSIX shell. The lockfile includes Next.js, the OpenNext Cloudflare adapter, and Wrangler.
+
+### Browse the public pages
+
+```sh
+npm ci
 npm run dev
 ```
 
-## Build
+Open [localhost:3000](http://localhost:3000). Try **Add to Calendar** to download the recurring meeting as an `.ics` file, or browse the [FAQ](http://localhost:3000/#qa) and [contact page](http://localhost:3000/contact).
 
-```bash
-npm run build
+The default Next.js dev server has no Cloudflare database bindings. The tournament page can show **No upcoming tournaments** even when the API is unavailable. Follow the steps below for a working database, public forms, and admin dashboard.
+
+### Enable local tournaments and admin
+
+Stop the dev server first. These steps use Wrangler's local D1 database and R2 storage. No Cloudflare login, payment key, or email account is needed for the cash registration walkthrough.
+
+1. Create the local settings from [`.dev.vars.example`](.dev.vars.example) and apply the D1 schema. Keep your existing `.dev.vars` if you already have one. For a test run, leave Stripe, Resend, and Turnstile keys blank.
+
+   ```sh
+   cp -n .dev.vars.example .dev.vars
+   npx wrangler d1 migrations apply chess-website-db --local
+   ```
+
+2. Create a development copy of the Wrangler config without the `ratelimits` array. Plain Next.js requests lack Cloudflare's `CF-Connecting-IP` header, so the deployed limiter would return HTTP 503 on local form submissions. Leave both deployment configs intact.
+
+   ```sh
+   sed '/"ratelimits": \[/,/^[[:space:]]*\],/d' wrangler.jsonc > wrangler.dev.jsonc
+   ```
+
+3. Add this block at the top of [`next.config.mjs`](next.config.mjs) in your local checkout. It lets OpenNext load the development bindings and `.dev.vars`. Keep this edit and `wrangler.dev.jsonc` local.
+
+   ```js
+   import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare"
+
+   if (process.env.NODE_ENV === "development") {
+     await initOpenNextCloudflareForDev({ configPath: "wrangler.dev.jsonc" })
+   }
+   ```
+
+4. Start the server on loopback. The example settings enable `ADMIN_AUTH_BYPASS=true` for `admin@example.com`. This works only in development on `localhost` or `127.0.0.1`. Worker previews and deployments require Cloudflare Access.
+
+   ```sh
+   npm run dev -- --hostname 127.0.0.1
+   ```
+
+Open [the tournaments API](http://127.0.0.1:3000/api/tournaments). A new database returns `{"tournaments":[]}`. If you see a configuration error, check the OpenNext block and restart the server. For uploaded images and checkout links, set `SITE_URL=http://127.0.0.1:3000` in `.dev.vars` and restart.
+
+## Try a registration
+
+1. Open [Club Admin](http://127.0.0.1:3000/admin/tournaments) and choose **New tournament**. Enter a title, event type, and rating. Under **Location**, choose **+ Add new venue preset** and enter a venue name and address.
+2. Set a price for the **Open** section and choose a future **Schedule date**. The first day's earliest **Registration end** time determines when online entry closes. If you enter an early price, set **Early discount ends** too.
+3. Choose **Save** to create a draft. Check **Preview**, then choose **Publish** from the tournaments list.
+4. Visit [Tournaments](http://127.0.0.1:3000/tournaments) and select **Purchase Entry**. For a local test, choose an active membership and enter a fictional name, an eight-digit test ID, and an email such as `player@example.com`. Choose **Pay at event with cash** and submit.
+5. In [Registrations](http://127.0.0.1:3000/admin/registrations), open the player's row and select **Mark paid in person**. Confirm that the entry moves from outstanding to collected.
+
+To test the mailing list, use **Join the Club** on the homepage and check [Mailing list](http://127.0.0.1:3000/admin/mailing-list). Without a Resend key, signup saves the address but returns HTTP 502 because the welcome email could not be sent. Cash registrations still succeed without email delivery.
+
+## Development commands
+
+| Command | Purpose |
+| --- | --- |
+| `npm test` | Run the Node.js tests for scheduling, pricing, registration, payments, and other application logic. |
+| `npm run lint` | Run ESLint. |
+| `npm run build` | Build the Next.js production app. |
+| `npm run preview` | Build with OpenNext and run a local Cloudflare Worker. |
+| `npm run cf-typegen` | Regenerate the Cloudflare binding types after changing Wrangler configuration. |
+
+Next.js routes and API handlers live in [`app/`](app/). The `@/` alias points to [`src/`](src/). Tournament UI, pricing, admin tools, and server workflows live in [`src/tournaments/`](src/tournaments/). Mailing list tools live in [`src/club/`](src/club/). Keep Cloudflare bindings, authentication, Stripe, and email in [`src/shared/server/`](src/shared/server/) and out of browser code.
+
+## Deploy to Cloudflare
+
+The checked-in configs target the club's [staging](wrangler.staging.jsonc) and [production](wrangler.jsonc) Workers. Each has its own D1 database, R2 bucket, and rate limiter. For a separate deployment, replace the Worker names, service references, resource IDs, origins, and Access settings before running remote commands.
+
+### Configure each environment
+
+| Service | Configuration |
+| --- | --- |
+| Cloudflare | Bind `DB` to D1, `TOURNAMENT_IMAGES` to R2, and `PUBLIC_FORM_RATE_LIMITER` to the form limiter. Set `SITE_URL` to the public origin. |
+| Admin | Protect both `/admin` and `/api/admin` and their subpaths with Cloudflare Access. Set the cookie to `SameSite=Lax`. Match the Access allowlist to `ADMIN_EMAILS` and set `CLOUDFLARE_ACCESS_TEAM_DOMAIN` and `CLOUDFLARE_ACCESS_AUD` for JWT verification. |
+| Turnstile | Set `NEXT_PUBLIC_TURNSTILE_SITE_KEY` in the build environment and `TURNSTILE_SECRET_KEY` as a Worker secret. Keep the invisible widget disclosure on [the privacy page](src/legal/PrivacyPage.jsx). |
+| Resend | Set `RESEND_API_KEY` as a Worker secret and `RESEND_FROM` to a verified sender. Club signups also notify the club inbox. |
+| Stripe | Set `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` as Worker secrets. Start with a sandbox key. The app blocks live keys unless `STRIPE_ALLOW_LIVE=true`. |
+
+Register `/api/stripe-webhook` on each public origin and use that endpoint's signing secret. Subscribe to `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `charge.succeeded`, and `charge.updated`. The app confirms a card registration once Stripe reports payment covering the order total. Charge events provide settlement and fee information.
+
+### Release
+
+Authenticate with `npx wrangler login` and verify the target account with `npx wrangler whoami`. Use `npx wrangler secret put SECRET_NAME --config wrangler.staging.jsonc` for staging secrets. Use `--config wrangler.jsonc` for production. Keep secrets out of Git.
+
+**Staging** — apply the schema and deploy with the staging Turnstile site key in the build environment.
+
+```sh
+npx wrangler d1 migrations apply chess-website-staging-db --config wrangler.staging.jsonc --remote
+npm run staging:deploy
 ```
 
-## Cloudflare Workers
+Verify admin access, registration, and Stripe sandbox payments on staging. The `staging:seed` script writes sample records to the remote staging site. The `stripe:staging:webhook` script replaces the staging webhook, and `stripe:sandbox:configure` writes a sandbox key to the default Worker. These scripts change remote services.
 
-The site runs on Cloudflare Workers through OpenNext:
+**Production** — switch to the production Turnstile site key and verify the production bindings and secrets before releasing.
 
-```bash
-npm run preview
+```sh
+npx wrangler d1 migrations apply chess-website-db --remote
 npm run deploy
 ```
-
-`wrangler.jsonc` binds the Worker to:
-
-- `DB`: the `chess-website-db` D1 database
-- `TOURNAMENT_IMAGES`: the `chess-website-tournament-images` R2 bucket
-- `PUBLIC_FORM_RATE_LIMITER`: five submissions per form, per IP, per 10 seconds
-
-`wrangler.staging.jsonc` deploys `chess-website-staging` with a separate D1
-database, R2 bucket, and rate-limit namespace for end-to-end sandbox tests.
-
-Create or update the database schema with:
-
-```bash
-npx wrangler d1 migrations apply chess-website-db --local
-npx wrangler d1 migrations apply chess-website-db --remote
-```
-
-## Architecture
-
-The project uses a feature-first structure with a thin Next.js routing layer:
-
-```text
-app/                  URL routes and API entry points
-src/tournaments/      tournament UI, registration rules, admin tools, and server workflows
-src/club/             club mailing list admin tools and server workflows
-src/home/             home page implementation
-src/contact/          contact page implementation
-src/shared/           site-wide components and external-service infrastructure
-```
-
-Files in `app` should stay small: they define a URL and hand work to the relevant
-feature. Tournament code belongs in `src/tournaments`; code should move into
-`src/shared` only when multiple features genuinely use it. The `@/` import alias
-points to `src/`.
-
-Tournament server code lives beside the feature in `src/tournaments/server`.
-Cloudflare bindings, D1 helpers, Access verification, Stripe, email, and HTTP
-infrastructure live in `src/shared/server`. Browser code must not import either
-server directory.
-
-## Tournament Payments
-
-Stripe tournament checkout uses Next.js route handlers on Cloudflare Workers and
-stores registration state in D1.
-
-A player has one canonical registration per tournament. An active Checkout is
-reopened on an identical retry; an unpaid registration can be replaced, but a
-paid registration cannot be duplicated. Card checkout setup/expiration is not
-part of the default admin roster or outstanding-revenue total.
-
-Required environment variables:
-
-```text
-ADMIN_EMAILS=admin@example.com
-CLOUDFLARE_ACCESS_TEAM_DOMAIN=https://your-team.cloudflareaccess.com
-CLOUDFLARE_ACCESS_AUD=access-application-audience-tag
-NEXT_PUBLIC_TURNSTILE_SITE_KEY
-TURNSTILE_SECRET_KEY
-STRIPE_SECRET_KEY
-STRIPE_WEBHOOK_SECRET
-STRIPE_ALLOW_LIVE=false
-RESEND_API_KEY
-RESEND_FROM=Scranton Chess Club <noreply@scrantonchess.org>
-SITE_URL=https://scrantonchess.org
-```
-
-Configure the Stripe webhook endpoint at `/api/stripe-webhook` and enable the
-`checkout.session.completed`, `checkout.session.expired`,
-`checkout.session.async_payment_succeeded`, and
-`checkout.session.async_payment_failed` events. A completed session only
-confirms a registration when its `payment_status` is `paid` and its
-`amount_total` covers the order, so delayed-notification methods stay pending
-until the money clears.
-Stripe sandbox keys (`sk_test_` or `rk_test_`) are accepted by default. Live
-keys are rejected unless `STRIPE_ALLOW_LIVE=true` is deliberately configured.
-To validate Checkout against Stripe's API and store the sandbox key directly as
-an encrypted Worker secret, put the key in the ignored `.dev.vars` file and run:
-
-```bash
-npm run stripe:sandbox:configure
-```
-
-The check creates and immediately expires a $1 sandbox Checkout Session; it
-does not create a real payment. Configure the sandbox webhook after a public
-preview URL is available, because its signing secret is unique to that endpoint.
-
-The Turnstile widget runs in **invisible** mode, which Cloudflare permits only
-while the site's own privacy policy references its Turnstile Privacy Addendum.
-`/privacy` carries that reference, so the page must stay published for as long as
-the widget mode is invisible. Because an invisible widget draws nothing, both
-forms show a `Verifying...` submit state while the token is outstanding and a
-retry link if the challenge fails or stalls past 20 seconds; without that a
-failed challenge would leave a permanently disabled button and no explanation.
-
-`TURNSTILE_SECRET_KEY` may be omitted only during development on `localhost`.
-Deployed club signup and tournament registration endpoints fail closed when the
-secret is absent. Configure `NEXT_PUBLIC_TURNSTILE_SITE_KEY` in the build
-environment and `TURNSTILE_SECRET_KEY` as a Worker secret before deploying.
-
-The Worker-level rate limiter protects `/api/club-signups` and
-`/api/tournament-registration`, including on a temporary `workers.dev` domain.
-After the production domain is an active Cloudflare DNS zone, add a WAF
-rate-limiting rule over the same two paths as an extra layer. R2 image reads are
-placed in Cloudflare's edge cache for one year, while R2 writes remain behind the
-admin Access policy. Cloudflare budget notifications are alerts rather than hard
-spending caps, so keep a low billing alert enabled as an additional warning.
-
-## Admin Access
-
-Create one Cloudflare Access self-hosted application covering `/admin` and
-`/api/admin`, with an Allow policy for the addresses in `ADMIN_EMAILS`. Put its
-team domain and audience tag in the variables above. The API verifies Access's
-signed JWT in addition to the edge policy.
-
-Set the Access application's cookie **SameSite attribute to `Lax`**. Access
-injects its signed assertion header onto any request that carries its cookie,
-including one a hostile page triggered, so the cookie must not travel
-cross-site on a write. `Lax` withholds it from every cross-site non-`GET`
-request, which covers each forgeable endpoint here. `Strict` is not used
-because it breaks the Access login redirect with `ERR_TOO_MANY_REDIRECTS`.
-
-The API rejects cross-site writes on its own as well: `withAdmin` refuses any
-non-`GET` request whose `Sec-Fetch-Site` is not `same-origin`, and JSON
-endpoints reject bodies sent with a form-submittable content type.
-
-For local development only, `.dev.vars` can contain:
-
-```text
-ADMIN_AUTH_BYPASS=true
-LOCAL_ADMIN_EMAIL=admin@example.com
-```
-
-The bypass requires a development build *and* a `localhost` or `127.0.0.1`
-host. It is compiled out when `NODE_ENV=production`, so it works under
-`npm run dev` but not under `npm run preview` or a deployed Worker. Exercise the
-admin area against a real Access session when testing a production build.
-
-## Supabase Data Import
-
-During the migration window, an existing Supabase database can be exported to a
-private D1-compatible SQL file and imported with:
-
-```bash
-node scripts/export-supabase-for-d1.mjs .env.local /tmp/chess-website-supabase-import.sql
-npx wrangler d1 execute chess-website-db --remote \
-  --file /tmp/chess-website-supabase-import.sql
-```
-
-The export file can contain registration personal data, is created with mode
-`0600`, and must not be committed. Supabase Storage objects require a separate
-copy into R2.
