@@ -42,6 +42,7 @@ const tournamentData = {
   title: "Staging Seed Open (fake data)",
   type: "Seeded Test Event",
   rating: "USCF",
+  uscfUrl: "https://new.uschess.org/upcoming-tournaments",
   startsAt: "2026-11-07T09:00:00-05:00",
   endsAt: "2026-11-08T17:00:00-05:00",
   dateRange: "November 7-8, 2026",
