@@ -870,10 +870,8 @@ display: flex;
   gap: var(--space-3);
 }
 
-.tournament-icon-link::before,
-.tournament-icon-link::after,
-.tournament-icon-link span::before,
-.tournament-icon-link span::after {
+.tournament-icon-link-flyer::before,
+.tournament-icon-link-flyer::after {
 content: "";
   position: absolute;
   display: block;
@@ -896,31 +894,8 @@ top: 9px;
   background-color: var(--color-charcoal);
 }
 
-.tournament-icon-link-uscf::before {
-width: 18px;
-  height: 18px;
-  border: 2px solid var(--color-accent-bright);
-  border-radius: 999px;
-}
-
-.tournament-icon-link-uscf::after {
-width: 24px;
-  height: 2px;
-  background-color: var(--color-accent-bright);
-}
-
-.tournament-icon-link-uscf span::before {
-width: 2px;
-  height: 18px;
-  background-color: var(--color-accent-bright);
-}
-
-.tournament-icon-link-uscf span::after {
-width: 12px;
-  height: 18px;
-  border-right: 2px solid var(--color-accent-bright);
-  border-left: 2px solid var(--color-accent-bright);
-  border-radius: 50%;
+.tournament-icon-link-uscf {
+  color: var(--color-accent-bright);
 }
 
 /* Tournament page artwork and empty state */
@@ -1186,18 +1161,8 @@ border-top-color: var(--color-chess-white);
   border-right-color: var(--color-chess-white);
 }
 
-.tournaments-page .tournament-icon-link-uscf::before {
-border-color: var(--color-chess-white);
-}
-
-.tournaments-page .tournament-icon-link-uscf::after,
-.tournaments-page .tournament-icon-link-uscf span::before {
-background-color: var(--color-chess-white);
-}
-
-.tournaments-page .tournament-icon-link-uscf span::after {
-border-right-color: var(--color-chess-white);
-  border-left-color: var(--color-chess-white);
+.tournaments-page .tournament-icon-link-uscf {
+  color: var(--color-chess-white);
 }
 
 .tournaments-page .tournaments-empty-state {

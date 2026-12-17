@@ -207,7 +207,11 @@ export default function TournamentCard({
                     rel="noreferrer"
                     aria-label={`${tournament.title} US Chess listing`}
                   >
-                    <span aria-hidden="true"></span>
+                    <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none">
+                      <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2" />
+                      <circle cx="12" cy="7.5" r="1.25" fill="currentColor" />
+                      <path d="M12 11v6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                    </svg>
                   </a>
                 )}
               </nav>
