@@ -309,6 +309,11 @@ margin: 0;
   letter-spacing: 0;
 }
 
+.banner-card .meeting-notice {
+  color: #ff6b6b;
+  font-weight: 700;
+}
+
 .banner-card a {
 color: var(--color-club-green-bright);
   text-decoration-line: underline;

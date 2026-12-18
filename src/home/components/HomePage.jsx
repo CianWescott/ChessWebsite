@@ -6,12 +6,12 @@ import Intro from './Intro'
 import QandA from './QandA'
 import WhatToExpect from './WhatToExpect'
 
-export default function HomePage({ meetingReferenceTime }) {
+export default function HomePage({ meetingReferenceTime, schedule }) {
   const openJoinMenu = useOpenJoinMenu()
 
   return (
     <>
-      <Hero meetingReferenceTime={meetingReferenceTime} onOpenJoinMenu={openJoinMenu} />
+      <Hero meetingReferenceTime={meetingReferenceTime} schedule={schedule} onOpenJoinMenu={openJoinMenu} />
       <Intro />
       <WhatToExpect />
       <QandA />

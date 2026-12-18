@@ -4,6 +4,7 @@ import {
   createMeetingCalendarHref,
   getMeetingDayDifference,
   getNextTuesday,
+  meetingDetails,
 } from "./meetingCalendar.js"
 
 test("builds deterministic calendar links from an explicit render timestamp", () => {
@@ -24,4 +25,15 @@ test("calculates meeting dates relative to the same explicit snapshot", () => {
 
   assert.equal(getMeetingDayDifference(tuesday, monday), 1)
   assert.equal(getMeetingDayDifference(tuesday, tuesday), 0)
+})
+
+test("calendar starts on the next meeting and excludes later skips at Eastern meeting time", () => {
+  const now = new Date("2026-10-19T15:00:00Z")
+  const next = new Date("2026-10-27T12:00:00Z")
+  const href = createMeetingCalendarHref(next, now, meetingDetails, ["2026-10-20", "2026-11-03"])
+  const calendar = decodeURIComponent(href.split(",")[1])
+  assert.match(calendar, /DTSTART;TZID=America\/New_York:20261027T183000/)
+  assert.match(calendar, /RRULE:FREQ=WEEKLY;BYDAY=TU/)
+  assert.match(calendar, /EXDATE;TZID=America\/New_York:20261103T183000/)
+  assert.doesNotMatch(calendar, /20261020/)
 })

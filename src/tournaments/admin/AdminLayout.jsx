@@ -47,6 +47,7 @@ export default function AdminLayout({ children }) {
           <AdminNavLink href="/admin/tournaments">Tournaments</AdminNavLink>
           <AdminNavLink href="/admin/registrations">Registrations</AdminNavLink>
           <AdminNavLink href="/admin/mailing-list">Mailing list</AdminNavLink>
+          <AdminNavLink href="/admin/meetings">Meetings</AdminNavLink>
         </nav>
         <div className="admin-header-actions">
           <a href="/tournaments" target="_blank" rel="noreferrer">View site</a>

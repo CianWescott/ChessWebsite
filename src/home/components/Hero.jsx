@@ -8,8 +8,15 @@ import {
     createMeetingCalendarHref,
     formatMeetingDateLabel,
     getMeetingDayDifference,
-    getNextTuesday,
+    meetingDateFromKey,
+    meetingDetails,
 } from "../meetingCalendar"
+
+const formatSkippedDate = (date) => meetingDateFromKey(date).toLocaleDateString("en-US", {
+    timeZone: meetingDetails.timezone,
+    month: "long",
+    day: "numeric",
+})
 
 const getRelativeMeetingLabel = (meetingDate, referenceDate) => {
     const daysUntilMeeting = getMeetingDayDifference(meetingDate, referenceDate)
@@ -25,12 +32,12 @@ const getRelativeMeetingLabel = (meetingDate, referenceDate) => {
     return `In ${daysUntilMeeting} days`
 }
 
-export default function Hero({ meetingReferenceTime, onOpenJoinMenu }) {
+export default function Hero({ meetingReferenceTime, schedule, onOpenJoinMenu }) {
     const meetingReferenceDate = new Date(meetingReferenceTime)
-    const nextMeetingDate = getNextTuesday(meetingReferenceDate)
-    const nextMeetingLabel = formatMeetingDateLabel(nextMeetingDate, { weekday: "short" })
-    const meetingRelativeLabel = getRelativeMeetingLabel(nextMeetingDate, meetingReferenceDate)
-    const calendarHref = createMeetingCalendarHref(nextMeetingDate, meetingReferenceDate)
+    const nextMeetingDate = schedule && meetingDateFromKey(schedule.nextMeeting)
+    const calendarHref = schedule && createMeetingCalendarHref(
+        nextMeetingDate, meetingReferenceDate, meetingDetails, schedule.skippedDates,
+    )
     const handleJoinClick = () => {
         onOpenJoinMenu?.()
     }
@@ -83,9 +90,16 @@ export default function Hero({ meetingReferenceTime, onOpenJoinMenu }) {
                         <h5>When</h5>
                     </div>
                     <h6>Tuesdays, 6:30-9 PM ET</h6>
-                    <a href={calendarHref} download="scranton-chess-club.ics" type="text/calendar">
-                        Add to Calendar
-                    </a>
+                    {schedule && schedule.firstTuesday !== schedule.nextMeeting && (
+                        <p className="meeting-notice">
+                            No meeting on <time dateTime={schedule.firstTuesday}>{formatSkippedDate(schedule.firstTuesday)}</time>
+                        </p>
+                    )}
+                    {calendarHref && (
+                        <a href={calendarHref} download="scranton-chess-club.ics" type="text/calendar">
+                            Add to Calendar
+                        </a>
+                    )}
                 </div>
 
                 <div className="banner-divider"></div>
@@ -94,8 +108,14 @@ export default function Hero({ meetingReferenceTime, onOpenJoinMenu }) {
                         <img className="banner-icon" src={Clock} alt="" aria-hidden="true" />
                         <h5>Next Meeting</h5>
                     </div>
-                    <h6>{nextMeetingLabel}</h6>
-                    <p>{meetingRelativeLabel}</p>
+                    {nextMeetingDate ? (
+                        <>
+                            <h6>{formatMeetingDateLabel(nextMeetingDate, { weekday: "short" })}</h6>
+                            <p>{getRelativeMeetingLabel(nextMeetingDate, meetingReferenceDate)}</p>
+                        </>
+                    ) : (
+                        <p>Schedule temporarily unavailable</p>
+                    )}
                 </div>
             </div>
         </section>

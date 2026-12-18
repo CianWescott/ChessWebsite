@@ -1,7 +1,15 @@
+import { connection } from "next/server"
+import { readMeetingSchedule } from "@/club/server/meetings"
 import HomePage from "@/home/components/HomePage"
+import { getCloudflareVariable } from "@/shared/server/cloudflare"
 
-export const revalidate = 3600
+export default async function Home() {
+  await connection()
+  const now = new Date()
+  const schedule = await readMeetingSchedule(getCloudflareVariable("DB"), now).catch((error) => {
+    console.error("Could not load the meeting schedule", error)
+    return null
+  })
 
-export default function Home() {
-  return <HomePage meetingReferenceTime={new Date().toISOString()} />
+  return <HomePage meetingReferenceTime={now.toISOString()} schedule={schedule} />
 }

@@ -71,6 +71,12 @@ Stop the dev server first. These steps use Wrangler's local D1 database and R2 s
 
 Open [the tournaments API](http://127.0.0.1:3000/api/tournaments). A new database returns `{"tournaments":[]}`. If you see a configuration error, check the OpenNext block and restart the server. For uploaded images and checkout links, set `SITE_URL=http://127.0.0.1:3000` in `.dev.vars` and restart.
 
+## Skip a Tuesday meeting
+
+Open [Club Admin → Meetings](http://127.0.0.1:3000/admin/meetings). The date defaults to the next scheduled Tuesday. Choose **Skip meeting** to skip that date or **Restore** to undo a skip. The homepage shows a red notice under **When** only if the upcoming Tuesday is skipped. **Next Meeting** shows the next date the club will meet.
+
+New calendar downloads exclude skipped dates. Previously downloaded calendars do not update automatically.
+
 ## Try a registration
 
 1. Open [Club Admin](http://127.0.0.1:3000/admin/tournaments) and choose **New tournament**. Enter a title, event type, and rating. Under **Location**, choose **+ Add new venue preset** and enter a venue name and address.

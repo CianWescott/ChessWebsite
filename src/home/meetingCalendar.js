@@ -63,6 +63,9 @@ export const getNextTuesday = (
     return new Date(Date.UTC(year, month - 1, day + daysUntilTuesday, 12))
 }
 
+// Keep date-only D1 values on the same Eastern day as getNextTuesday.
+export const meetingDateFromKey = (date) => new Date(`${date}T12:00:00Z`)
+
 export const formatMeetingDateLabel = (
     date,
     { weekday = "long", timezone = meetingDetails.timezone } = {},
@@ -112,6 +115,7 @@ export const createMeetingCalendarHref = (
     meetingDate,
     generatedAt = meetingDate,
     details = meetingDetails,
+    skippedDates = [],
 ) => {
     const date = formatCalendarDate(meetingDate, details.timezone)
     const stamp = formatUtcDateTime(generatedAt)
@@ -129,6 +133,10 @@ export const createMeetingCalendarHref = (
         `DTSTART;TZID=${details.timezone}:${date}T${startTime}`,
         `DTEND;TZID=${details.timezone}:${date}T${endTime}`,
         "RRULE:FREQ=WEEKLY;BYDAY=TU",
+        ...skippedDates
+            .map((key) => key.replaceAll("-", ""))
+            .filter((skipped) => skipped > date)
+            .map((skipped) => `EXDATE;TZID=${details.timezone}:${skipped}T${startTime}`),
         `SUMMARY:${details.title}`,
         `LOCATION:${details.location}`,
         "END:VEVENT",
